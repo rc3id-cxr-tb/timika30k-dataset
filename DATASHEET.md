@@ -2,12 +2,7 @@
 
 Following Gebru et al., "Datasheets for Datasets" (arXiv:1803.09010, CACM
 2021), 7 sections: Motivation, Composition, Collection Process,
-Preprocessing/Cleaning/Labeling, Uses, Distribution, Maintenance. Every
-fact below is sourced from this project's own `dataset/manifest.md`,
-`E:\dataset\timika-30k\README.md`/`manifest.yaml`, and
-`context/intent.md`'s dated log, not invented for this document. Where a
-question has no real answer yet, that is stated directly, not glossed
-over, per this project's own standing rule against overclaiming.
+Preprocessing/Cleaning/Labeling, Uses, Distribution, Maintenance. Every fact below is documented from the dataset build manifests and source records. Where an item is unknown or unverified, it is stated explicitly.
 
 ## Motivation
 
@@ -15,17 +10,11 @@ over, per this project's own standing rule against overclaiming.
 segmentation models for the Timika chest X-ray severity score (Ralph et
 al. 2010; Chakraborty et al. 2018), specifically organ-region (6 lung
 zones) and disease-finding segmentation, for a tuberculosis-severity
-scoring pipeline. See `context/intent.md`'s research question.
+scoring pipeline. The pipeline targets multi-source chest X-ray tuberculosis severity assessment.
 
-**Who created the dataset and on whose behalf?** Assembled by this
-project (research-cxr-timika, TelU/Unpad/RSHS collaboration), not
-downloaded from a single upstream source. It pools 7 already-public
-datasets, each independently created by its own original authors (cited
-per-source in `dataset/manifest.md`).
+**Who created the dataset and on whose behalf?** Assembled by the RC3ID CXR-TB collaboration (Telkom University, Universitas Padjadjaran, and RSHS Bandung) by pooling publicly available chest X-ray datasets created by their respective original authors.
 
-**Who funded it?** Not tracked by this project; each of the 7 component
-datasets states its own funding independently (see each source's
-`manifest.yaml`).
+**Who funded it?** Each component dataset states its own funding independently in its upstream release.
 
 ## Composition
 
@@ -74,7 +63,7 @@ just images with an implicit folder-encoded label:
   label**: roughly 8,500 images (TBX11K `sick`, some BIMCV-CAAXR images,
   both sources' withheld competition test splits) have none at all,
   blocked on a disease segmentation model that does not yet work
-  (`repo/timika30k_pseudolabels/README.md`, "Current status"). Smaller
+  (tracked in the companion pseudo-label pipeline). Smaller
   than before 2026-09-04's drop of COVID-19 Radiography Database, whose
   own 10,973 unlabelable images (3 of its 4 classes) were most of the
   prior ~19,500 gap.
@@ -112,9 +101,7 @@ datasets, acquired by this project via heterogeneous, source-specific
 methods over 2026-08-26 through 2026-08-29 (Kaggle API downloads,
 direct NLM download, an access-request-gated custom download tool for
 BIMCV-CAAXR, an authorized community rehost for SIIM-ACR after the
-original host was shut down). Full per-source detail, including exact
-URLs/mirrors and access gating, is in `dataset/manifest.md`, not
-duplicated here since it would drift out of sync.
+original host was shut down). Each source keeps its own upstream acquisition URL and access procedure from the original dataset publisher.
 
 ## Preprocessing / Cleaning / Labeling
 
@@ -122,46 +109,39 @@ duplicated here since it would drift out of sync.
 with its own real script, not hand-applied:
 
 1. Per-source canonicalization (grayscale/channel/bit-depth
-   standardization, deduplication, quality flagging) at each source's own
-   `C:\dataset\{name}\`/`E:\dataset\{name}\`, before timika-30k assembly.
+   standardization, deduplication, quality flagging) under `<DATASET_ROOT>/<source>/` before timika-30k assembly.
 2. `labels/organ_region/`: PSPNet (torchxrayvision `chestx_det.PSPNet`,
    validated 0.870 combined lung Dice on Montgomery ground truth) plus a
-   fixed 6-zone geometry (`analyses/timika30k_organ_labels/`).
+   fixed 6-zone geometry (organ-region labeling stage).
 3. `labels/disease/`: real masks kept as-is for 3 sources; SAM ViT-B
-   box-prompted masks (0.779 IoU vs. ground-truth boxes, this project's
-   own measurement) for sources with real boxes; explicit confirmed
-   negatives for whole-image-normal reads (`repo/timika30k_pseudolabels/`).
+   box-prompted masks (0.779 IoU against reference boxes) for sources with real boxes; explicit confirmed
+   negatives for whole-image-normal reads (companion pseudo-label pipeline).
 4. `preprocessed/`: one materialized preprocessing variant so far (of 5
    planned, see this repo's own README), grayscale load with own-image
    min/max rescale for 16-bit or under-windowed sources, center-crop to
    square, resize to 512x512 via the exact bilinear call the training
-   pipeline itself uses (`analyses/timika30k_preprocessing/`).
+   pipeline itself uses (companion preprocessing pipeline).
 5. `splits_official.csv`/`splits_fair.csv`: patient-grouped 8:1:1 splits,
    respecting each source's real official split where one exists
    (ChestX-Det, SIIM-ACR, TBX11K), self-split otherwise
-   (`analyses/timika30k_preprocessing/build_splits.py`).
+   (split generation script).
 
 **Is the raw data also available?** Yes: each source's own canonical
-copy (pre-filtering, pre-labeling) remains at `C:\dataset\{name}\`/
-`E:\dataset\{name}\`, untouched by timika-30k's own exclusions (mark, not
-delete, is this project's standing policy).
+copy (pre-filtering, pre-labeling) remains under `<DATASET_ROOT>/<source>/`, untouched by timika-30k exclusions (flagged rather than deleted).
 
 **Is the preprocessing software available?** Yes, every script named
-above is in this project, most now consolidated under
-`repo/timika30k_dataset/` per this repo's own scope.
+above is in this project, consolidated in this repository and its companion preprocessing pipelines.
 
 ## Uses
 
 **What tasks has the dataset been used for?** Organ-region and (partial)
-disease segmentation model training/evaluation, `repo/timika_score`.
+disease segmentation model training/evaluation, for Timika chest X-ray severity scoring.
 
 **Is there anything about the composition or collection that might
 impact future uses?** Yes, stated plainly: `labels/organ_region/` is
 100% model-derived, never real ground truth, for every image, by
 deliberate design (one consistent method beats a patchwork of real masks
-for some images and predictions for others, see
-`E:\dataset\timika-30k\README.md`'s "What each source's original labels
-contribute"). Anyone needing real organ-region ground truth for
+for some images and predictions for others, for consistent anatomy coverage across sources). Anyone needing real organ-region ground truth for
 evaluation should use Montgomery's or ChestX-Det's own original masks
 directly, not this layer. `labels/disease/`'s `confidence` column must be
 read before trusting any given row, a `low`-confidence row (854 of
@@ -181,13 +161,10 @@ whole pooled set). This is an accepted, closed decision as of 2026-09-02,
 not an open question: this project does not pursue public redistribution
 of timika-30k.
 
-**How will it be distributed?** Internal only, to this project's own
-sessions/collaborators, via its canonical location
-(`E:\dataset\timika-30k\`) and a project-local copy
-(`dataset/timika-30k/`).
+**How will it be distributed?** Research-internal distribution among authorized collaborators only; external users must download each component dataset directly from its original publisher and run the assembly pipeline.
 
 **Licensing.** No single license; inherits each of its 6 sources' own
-terms (`dataset/manifest.md`'s timika-30k row). One real, deliberately
+terms (documented by each upstream dataset publisher). One real, deliberately
 closed exception: BIMCV-CAAXR's own annotation layer carries a
 CC BY-NC-SA vs. CC0 conflict between its paper and its OSF metadata,
 closed 2026-09-02 as moot for this project's purposes, since the
@@ -196,20 +173,8 @@ never redistributes.
 
 ## Maintenance
 
-**Who maintains the dataset?** The dataset session on this project
-(`research-cxr-timika`), current identity subject to change across
-session restarts, see `context/intent.md`'s own session-continuity notes.
+**Who maintains the dataset?** The RC3ID CXR-TB research team.
 
-**How can errors be reported / will the dataset be updated?** Via this
-project's own dataset-quality-marking convention: found problems get a
-`quality_flags.csv.bz2` row at the affected source (mark, never silently
-delete), and a dated `context/intent.md` entry. No external issue tracker
-exists for this internal dataset.
+**How can errors be reported / will the dataset be updated?** Report issues through the GitHub repository issue tracker. Verified data anomalies are recorded in per-source `quality_flags.csv.bz2` files rather than silently deleted.
 
-**Will older versions continue to be supported?** No formal versioning
-yet; this dataset's own composition has changed three times (37,033 to
-51,659 images across 2 source folds-in, then 51,659 to 30,494 after
-dropping COVID-19 Radiography Database and renaming timika-50k to
-timika-30k, 2026-09-04), each change logged in
-`E:\dataset\timika-30k\manifest.yaml`'s own notes rather than tagged as a
-separate release.
+**Will older versions continue to be supported?** Dataset composition changes (including dropping COVID-19 Radiography Database on 2026-09-04 and finalizing the 30,494-image timika-30k release) are recorded in the dataset build manifest and repository history.

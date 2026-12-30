@@ -5,7 +5,7 @@ Reproducibility pipeline for timika-30k: assembles it from 6 source datasets, dr
 ![2 examples per source: raw image, organ-region overlay (cyan), disease overlay (orange) where a label exists](sample_grid.png)
 
 **Documentation**: [DATASHEET.md](DATASHEET.md) (Gebru et al.'s 7-section
-format, populated with this project's own real facts, not a template) and
+format, populated with verified dataset facts) and
 [croissant.json](croissant.json) (MLCommons Croissant metadata, machine-
 readable dataset description).
 
@@ -86,7 +86,7 @@ bone-suppression+CLAHE, CLAHE-only).
 - `anomaly/`: PSPNet/DenseNet embedding extraction, UMAP, Isolation Forest, and HDBSCAN clustering for image-quality QC; not part of the core pipeline.
 - `metadata/add_view_position.py`: adds a `view_position` column to `preprocessed/manifest.csv`.
 - `bone_suppression/`: PyTorch ResNet-BS (Rajaraman et al. 2021), ported from the vendored Keras model. Runs directly on the 512x512 preprocessed image, no extra resize. Output at `<DATASET_ROOT>/timika-30k/preprocessed_bone_suppressed/`.
-- `label_matching/`: disease labels re-registered onto `preprocessed/`'s 512x512 grid. Real masks are geometrically transformed; SAM/box-derived masks are re-segmented against the bone-suppressed pixels rather than warped, so a stale mask can't carry over bone-edge confounding from before suppression. Output at `E:\dataset\timika-30k\preprocessed_labels\`. `reproducibility_check.py` re-runs SAM (the one label method without a determinism guarantee) on a seeded sample and checks IoU against the saved mask: 20/20 sampled rows across 4 source/method groups land at 0.9996-1.0.
+- `label_matching/`: disease labels re-registered onto `preprocessed/`'s 512x512 grid. Real masks are geometrically transformed; SAM/box-derived masks are re-segmented against the bone-suppressed pixels rather than warped, so a stale mask can't carry over bone-edge confounding from before suppression. Output at `<DATASET_ROOT>/timika-30k/preprocessed_labels/`. `reproducibility_check.py` re-runs SAM (the one label method without a determinism guarantee) on a seeded sample and checks IoU against the saved mask: 20/20 sampled rows across 4 source/method groups land at 0.9996-1.0.
 - `clahe/`: the CLAHE and bone-suppression+CLAHE variants.
 - `DATASHEET.md`, `croissant.json`: this repo's documentation.
 - `samples/build_readme_grid.py`: builds `sample_grid.png` above.
